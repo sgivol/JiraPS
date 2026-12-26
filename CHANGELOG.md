@@ -42,6 +42,7 @@ See [`about_JiraPS_MigrationV3`](https://atlassianps.org/docs/JiraPS/about/migra
 - `New-JiraSession` supports Cloud API tokens through `-ApiToken` and `-EmailAddress`, and Data Center personal access tokens through `-PersonalAccessToken` (aliases `-PAT`, `-BearerToken`).
   Token parameters accept `SecureString` values. (#576)
 - `Get-JiraStatus` retrieves statuses by ID or name, or lists all statuses.
+- `Add-JiraIssueComment -Internal` posts Jira Service Management internal comments that customers cannot see, on Cloud and Data Center. (#377, [@sgivol])
 - `Get-JiraIssue -IncludeHistory` returns issue history entries, with `-GetHistory` retained as an alias.
 - `Invoke-JiraIssueTransition -TimeSpent` records a worklog entry as part of an issue transition. (#343, [@alexsuslin])
 - `Set-JiraIssue` and `Invoke-JiraIssueTransition` support `-Unassign` to remove an assignee.
@@ -110,8 +111,9 @@ See [`about_JiraPS_MigrationV3`](https://atlassianps.org/docs/JiraPS/about/migra
 
 ### Internal
 
-- Build and test tooling uses AtlassianPS.Standards 0.4.0, Pester 6.2, and PlatyPS 1.0.
+- Build and test tooling uses AtlassianPS.Standards 0.5.0, PlatyPS 1.0, and the Pester version pinned in `Tools/build.requirements.psd1`.
   Shared-standards scripts and workflow actions use the version declared in `Tools/build.requirements.psd1`; dependency updates honor `-WhatIf` before bootstrap side effects.
+- Alpha and beta releases use the shared release route with optional source branch selection, exact candidate validation, and explicit major authorization.
 - Shared standards tooling handles help generation, package validation, environment loading, test-module resolution, and release-note extraction.
   `CHANGELOG.md` supplies both GitHub release notes and PSGallery manifest release notes.
 - Continuous delivery promotes CI-tested artifacts after release-intent validation.
@@ -568,6 +570,7 @@ which is in turn inspired by the [Vagrant](https://github.com/mitchellh/vagrant/
 [@pwshmatt]: https://github.com/pwshmatt
 [@robertmbaker]: https://github.com/robertmbaker
 [@Rufus125]: https://github.com/Rufus125
+[@sgivol]: https://github.com/sgivol
 [@sgtwilko]: https://github.com/sgtwilko
 [@spascoe]: https://github.com/spascoe
 [@SrBlackVoid]: https://github.com/SrBlackVoid

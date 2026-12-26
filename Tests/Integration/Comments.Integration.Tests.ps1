@@ -1,4 +1,4 @@
-﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.2.0"; MaximumVersion = "6.999" }
+﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.3.0"; MaximumVersion = "6.999" }
 
 BeforeDiscovery {
     . "$PSScriptRoot/../Helpers/TestTools.ps1"
@@ -165,6 +165,19 @@ InModuleScope JiraPS {
 
                     $matchingComment = $comments | Where-Object { $_.Body -match $uniqueMarker }
                     $matchingComment | Should -Not -BeNullOrEmpty
+                }
+            }
+
+            Context "Internal Comments" {
+                It "stores the internal comment property" {
+                    if (-not $tempIssue) {
+                        Set-ItResult -Skipped -Because "JIRA_TEST_PROJECT not configured"
+                        return
+                    }
+                    $result = Add-JiraIssueComment -Issue $tempIssue.Key -Comment "Internal comment $(Get-Date -Format 'HHmmss')" -Internal
+
+                    $property = Invoke-JiraMethod -Method GET -URI "/rest/api/2/comment/$($result.ID)/properties/sd.public.comment"
+                    $property.value.internal | Should -BeTrue
                 }
             }
 

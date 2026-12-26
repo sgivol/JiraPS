@@ -1,4 +1,4 @@
-﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.2.0"; MaximumVersion = "6.999" }
+﻿#requires -modules @{ ModuleName = "Pester"; ModuleVersion = "6.3.0"; MaximumVersion = "6.999" }
 
 BeforeDiscovery {
     . "$PSScriptRoot/../../Helpers/TestTools.ps1"
@@ -86,6 +86,7 @@ InModuleScope JiraPS {
                     @{ parameter = 'Comment'; type = 'String' }
                     @{ parameter = 'Issue'; type = 'AtlassianPS.JiraPS.Issue' }
                     @{ parameter = 'Visibility'; type = 'AtlassianPS.JiraPS.Visibility' }
+                    @{ parameter = 'Internal'; type = 'Switch' }
                     @{ parameter = 'Credential'; type = 'System.Management.Automation.PSCredential' }
                 ) {
                     $command | Should -HaveParameter $parameter -Type $type
@@ -274,6 +275,51 @@ InModuleScope JiraPS {
                 }
             }
 
+            Context "Internal comments" {
+                It "marks the comment internal on Cloud=<cloud>" -TestCases @(
+                    @{ cloud = $false }
+                    @{ cloud = $true }
+                ) {
+                    Mock Test-JiraCloudServer -ModuleName JiraPS { $cloud }
+
+                    Add-JiraIssueComment -Issue $issueKey -Comment 'Agent-only note' -Internal | Out-Null
+
+                    Should -Invoke Invoke-JiraMethod -ModuleName JiraPS -Exactly -Times 1 -ParameterFilter {
+                        $payload = $Body | ConvertFrom-Json
+                        @($payload.properties).Count -eq 1 -and
+                        $payload.properties[0].key -eq 'sd.public.comment' -and
+                        $payload.properties[0].value.internal -eq $true
+                    }
+                }
+
+                It "omits comment properties when -Internal is <description> on Cloud=<cloud>" -TestCases @(
+                    foreach ($cloud in $false, $true) {
+                        @{ cloud = $cloud; description = 'not supplied'; parameters = @{} }
+                        @{ cloud = $cloud; description = 'explicitly false'; parameters = @{ Internal = $false } }
+                    }
+                ) {
+                    Mock Test-JiraCloudServer -ModuleName JiraPS { $cloud }
+
+                    Add-JiraIssueComment -Issue $issueKey -Comment 'Public reply' @parameters | Out-Null
+
+                    Should -Invoke Invoke-JiraMethod -ModuleName JiraPS -Exactly -Times 1 -ParameterFilter {
+                        $payload = $Body | ConvertFrom-Json
+                        $payload.PSObject.Properties.Name -notcontains 'properties'
+                    }
+                }
+
+                It "combines -Internal with a visibility restriction" {
+                    Add-JiraIssueComment -Issue $issueKey -Comment 'Restricted agent note' -Internal -Visibility 'Developers' | Out-Null
+
+                    Should -Invoke Invoke-JiraMethod -ModuleName JiraPS -Exactly -Times 1 -ParameterFilter {
+                        $payload = $Body | ConvertFrom-Json
+                        $payload.properties[0].key -eq 'sd.public.comment' -and
+                        $payload.visibility.type -eq 'role' -and
+                        $payload.visibility.value -eq 'Developers'
+                    }
+                }
+            }
+
             Context "Cloud vs Data Center body shape" {
                 It "sends a plain-string body on Server / Data Center" {
                     Mock Test-JiraCloudServer -ModuleName JiraPS { return $false }
@@ -338,7 +384,9 @@ InModuleScope JiraPS {
         Describe "Input Validation" {
             Context "Type Validation - Positive Cases" {
                 It "Accepts pipeline input from Get-JiraIssue" {
-                    $commentResult = Get-JiraIssue -Key $IssueKey | Add-JiraIssueComment -Comment 'This is a test comment from Pester, using the pipeline!'
+                    # Not piped straight from the mock: see "Piping mocked output" in Tests/README.md.
+                    $issue = Get-JiraIssue -Key $IssueKey
+                    $commentResult = $issue | Add-JiraIssueComment -Comment 'This is a test comment from Pester, using the pipeline!'
 
                     $commentResult | Should -Not -BeNullOrEmpty
                 }
